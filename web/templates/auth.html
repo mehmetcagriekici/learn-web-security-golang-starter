@@ -161,8 +161,7 @@
   Enter your email address and Bear Mail will send a reset link.
 </p>
 <div class="form-message auth-message" aria-live="polite">
-  {{- if .Error}}
-  <p class="error">{{.Error}}</p>
+  If an account exists for that email, Bear Mail will send a reset link shortly.
   {{end}}{{if .ShowConfirmation}}
   <p class="confirmation">
     Starter reset link: <a href="{{.ResetLink}}">{{.ResetLink}}</a>
@@ -181,7 +180,7 @@
   <button type="submit">Send reset link</button>
 </form>
 <p class="auth-link"><a href="/login">Back to login</a></p>
-{{template "document-end" .}}{{end}} {{define "password-reset"}}{{template
+{{template "document-end" .}} {{define "password-reset"}}{{template
 "document-start" .}}
 <nav class="page-nav" aria-label="Primary">
   <a class="brand-link" href="/">Bearly Secure</a>
