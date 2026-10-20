@@ -10,6 +10,7 @@ import (
 
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/accounts"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/mfa"
+	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/passwords"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/sessions"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/httpx"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/logging"
@@ -73,6 +74,18 @@ func (handler *Handler) UpdateEmail(responseWriter http.ResponseWriter, request 
 	if !ok || !handler.verifyCSRF(responseWriter, request, current.Session.CSRFToken) {
 		return
 	}
+
+	password, passwordError := httpx.FormValue(request, "currentPassword")
+	if passwordError != nil {
+		handler.errorPage(responseWriter, http.StatusBadRequest, "Invalid Request", "The submitted for is invalid.")
+		return
+	}
+
+	if ok := passwords.Verify(password, current.User.PasswordHash); !ok {
+		handler.errorPage(responseWriter, http.StatusForbidden, "Forbidden Request", "Re-enter your current password to change your email.")
+		return
+	}
+	
 	email, emailErr := httpx.FormValue(request, "email")
 	if emailErr != nil {
 		handler.errorPage(responseWriter, http.StatusBadRequest, "Invalid Request", "The submitted form is invalid.")

@@ -95,6 +95,23 @@ func (handler *Handler) Products(responseWriter http.ResponseWriter, request *ht
 }
 
 func (handler *Handler) WarehouseOrders(responseWriter http.ResponseWriter, request *http.Request) {
+	rawKey := request.Header.Get("X-API-Key")
+	apiKey, isValid, err := handler.apiStore.FindKey(request.Context(), rawKey)
+	if err != nil {
+		handler.internalError(responseWriter, request, err)
+		return
+	}
+
+	if !isValid {
+		httpx.RespondWithError(responseWriter, http.StatusUnauthorized, "api key is missing or invalid")
+		return
+	}
+
+	if apiKey.Scope != "orders:read" {
+    httpx.RespondWithError(responseWriter, http.StatusForbidden, "api key is missing orders:read scope")
+		return
+	}
+
 	orders, err := handler.orderStore.ListAll(request.Context())
 	if err != nil {
 		handler.internalError(responseWriter, request, err)
