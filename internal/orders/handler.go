@@ -60,6 +60,7 @@ func (handler *Handler) List(responseWriter http.ResponseWriter, request *http.R
 func (handler *Handler) Detail(responseWriter http.ResponseWriter, request *http.Request) {
 	current, ok := handler.requireAuth(responseWriter, request)
 	if !ok {
+		handler.orderNotFound(responseWriter)
 		return
 	}
 	orderID, valid := httpx.ParseSafeInteger(request.PathValue("id"))
@@ -72,7 +73,7 @@ func (handler *Handler) Detail(responseWriter http.ResponseWriter, request *http
 		handler.internalError(responseWriter, request, err)
 		return
 	}
-	if !found {
+	if !found || order.UserID != current.Session.UserID {
 		handler.orderNotFound(responseWriter)
 		return
 	}
