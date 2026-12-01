@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/accounts"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/sessions"
@@ -187,6 +188,9 @@ func makeItemViews(items []Item) []itemView {
 }
 
 func parseQuantity(value string, minimum int64) (int64, bool) {
+	if len(value) > 1 && (strings.HasPrefix(value, "0") || strings.HasPrefix(value, "-") || len(value) > 2) {
+		return 0, false
+	}
 	parsed, err := strconv.ParseFloat(value, 64)
 	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed != math.Trunc(parsed) {
 		return 0, false

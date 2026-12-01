@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"os"
 	"path/filepath"
@@ -45,6 +46,17 @@ type plannedArchiveEntry struct {
 	contents    string
 	encrypted   bool
 	document    ExtractedTaxDocument
+}
+
+func isInsideDirectory(directory, candidatePath string) bool {
+	relativePath, err := filepath.Rel(directory, candidatePath)
+	if err != nil ||
+	relativePath == "." ||
+	relativePath == ".." ||
+	strings.HasPrefix(relativePath, ".."+string(filepath.Separator)) {
+		return  false
+	}
+	return  true
 }
 
 func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extractionDirectory string) (ExtractedTaxDocumentArchive, error) {
@@ -90,6 +102,18 @@ func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extra
 		storagePath := entryDestination
 		if encrypted {
 			storagePath += ".enc"
+		}
+		if filepath.IsAbs(entry.Name) {
+			return ExtractedTaxDocumentArchive{}, errors.New("entry name cannot be an absolute path")
+		}
+		if strings.Contains(entry.Name, "\\") {
+			return ExtractedTaxDocumentArchive{}, errors.New("entry name cannot contain backslash")
+		}
+		if !isInsideDirectory(importDirectory, entryDestination) {
+			return ExtractedTaxDocumentArchive{}, errors.New("entry destination cannot be outside the import directory")
+		}
+		if entry.Mode()&fs.ModeSymlink != 0 {
+			return ExtractedTaxDocumentArchive{}, errors.New("symbolic link")
 		}
 		plannedEntries = append(plannedEntries, plannedArchiveEntry{
 			destination: storagePath, contents: storedContents, encrypted: encrypted,
