@@ -8,3 +8,8 @@ data/bulk-tax-documents/
 .env
 .env.local
 .env.*.local
+
+*.webp
+*.pdf
+*.jpg
+*.png
