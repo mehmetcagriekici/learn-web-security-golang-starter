@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,6 +28,35 @@ func applyMiddleware(handler http.Handler, middlewareChain ...middleware) http.H
 		handler = currentMiddleware(handler)
 	}
 	return handler
+}
+
+func sourceValidationMiddleware(appOrigin string, renderer *templates.Renderer) middleware {
+	return func(next http.Handler) http.Handler {
+		return  http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost {
+				next.ServeHTTP(w, r)
+				return 
+			}
+			originHeader := r.Header.Get("Origin")
+			if originHeader ==  ""{
+				ru, err := url.Parse(r.Header.Get("Referer"))
+				if err != nil {
+					if err := httpx.RespondWithErrorPage(w, renderer, http.StatusForbidden, "Malformed app origin", ""); err != nil {
+						http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+					}
+					return
+				}
+				originHeader = ru.Scheme + "://" + ru.Host
+			}
+			if originHeader != appOrigin {
+				if err := httpx.RespondWithErrorPage(w, renderer, http.StatusForbidden, "Malformed app origin", ""); err != nil {
+						http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+					}
+				return 
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func setNosniff(next http.Handler) http.Handler {
