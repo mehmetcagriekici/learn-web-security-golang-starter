@@ -9,6 +9,9 @@ data/bulk-tax-documents/
 .env.local
 .env.*.local
 
+.env*
+!.env.example
+
 *.webp
 *.pdf
 *.jpg

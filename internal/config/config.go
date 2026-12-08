@@ -11,7 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/joho/godotenv"
 )
+
 
 const (
 	defaultPort                = 3030
@@ -36,18 +39,40 @@ type Config struct {
 	MaxPublicProductResults    int
 	ActiveEncryptionKeyVersion string
 	EncryptionKeys             map[string][32]byte
+	DownloadSigningKey         [32]byte
 }
 
 type AttackerLabConfig struct {
 	Port int
 }
 
+func processEnvironment() map[string]string {
+	environment := make(map[string]string)
+	for _, entry := range os.Environ() {
+		name, value, found := strings.Cut(entry, "=")
+		if found {
+			environment[name] = value
+		}
+	}
+	return environment
+}
+
 func Load(workingDirectory string) (Config, error) {
+	_ = godotenv.Load(workingDirectory+"/.env")
 	return Parse(processEnvironment(), workingDirectory)
 }
 
 func LoadAttackerLab(workingDirectory string) (AttackerLabConfig, error) {
+	_ = godotenv.Load(workingDirectory+"/.env")
 	return ParseAttackerLab(processEnvironment())
+}
+
+func requireEnvironmentVariable(environment map[string]string, name string) (string, error) {
+    value := environment[name]
+    if value == "" {
+        return "", fmt.Errorf("missing required environment variable: %s", name)
+    }
+    return value, nil
 }
 
 func Parse(environment map[string]string, workingDirectory string) (Config, error) {
@@ -78,8 +103,23 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 		databasePath = filepath.Join(workingDirectory, "data", defaultDatabaseFilename)
 	}
 
+	pawpalApiKey, err := requireEnvironmentVariable(environment, "PAWPAL_API_KEY")
+	if err != nil {
+		return  Config{}, err
+	}
+
+	downloadSignInKey, err := requireEnvironmentVariable(environment, "DOWNLOAD_SIGNING_KEY")
+	if err != nil {
+		return  Config{}, err
+	}
+
+	signInKey, err := hex.DecodeString(downloadSignInKey)
+	if err != nil {
+		return  Config{}, err
+	}
+
 	return Config{
-		PawPalAPIKey:               "bs_test_pawpal_starter_key",
+		PawPalAPIKey:               pawpalApiKey,
 		AppOrigin:                  appOrigin,
 		Port:                       port,
 		DatabasePath:               databasePath,
@@ -89,6 +129,7 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 		MaxPublicProductResults:    MaxPublicProductResults,
 		ActiveEncryptionKeyVersion: activeEncryptionKeyVersion,
 		EncryptionKeys:             encryptionKeys,
+		DownloadSigningKey:         [32]byte(signInKey),
 	}, nil
 }
 
@@ -101,17 +142,6 @@ func ParseAttackerLab(environment map[string]string) (AttackerLabConfig, error) 
 		return AttackerLabConfig{}, errors.New("ATTACKER_LAB_PORT must be no greater than 65535")
 	}
 	return AttackerLabConfig{Port: port}, nil
-}
-
-func processEnvironment() map[string]string {
-	environment := make(map[string]string)
-	for _, entry := range os.Environ() {
-		name, value, found := strings.Cut(entry, "=")
-		if found {
-			environment[name] = value
-		}
-	}
-	return environment
 }
 
 func valueOrDefault(environment map[string]string, name, fallback string) string {
