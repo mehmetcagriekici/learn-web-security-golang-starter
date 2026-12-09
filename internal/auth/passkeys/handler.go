@@ -12,14 +12,15 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/go-webauthn/webauthn/protocol"
+	webauthn "github.com/go-webauthn/webauthn/webauthn"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/accounts"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/mfa"
+	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/returnto"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/sessions"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/httpx"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/logging"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/templates"
-	"github.com/go-webauthn/webauthn/protocol"
-	webauthn "github.com/go-webauthn/webauthn/webauthn"
 )
 
 const (
@@ -374,10 +375,7 @@ func (handler *Handler) passkeyResponse(responseWriter http.ResponseWriter, requ
 }
 
 func unsafeReturnTo(value string) string {
-	if value == "" {
-		return "/"
-	}
-	return value
+	return  returnto.Safe(value)
 }
 
 func responseCredentialID(responseFields map[string]json.RawMessage) (string, bool) {

@@ -11,6 +11,7 @@ import (
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/mfa"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/passwordreset"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/passwords"
+	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/returnto"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/auth/sessions"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/httpx"
 	"github.com/mehmetcagriekici/learn-web-security-golang-starter/internal/logging"
@@ -291,10 +292,7 @@ func (handler *authHandler) logAuthenticationEvent(_ *http.Request, eventName st
 }
 
 func safeReturnTo(value string) string {
-	if value == "" {
-		return "/"
-	}
-	return value
+	return returnto.Safe(value) 
 }
 
 func nullableUserID(user accounts.User, found bool) any {
